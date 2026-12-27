@@ -1,0 +1,45 @@
+name: Publish Public APK Release
+
+on:
+  push:
+    branches:
+      - apk
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout apk branch
+        uses: actions/checkout@v4
+        with:
+          ref: apk
+
+      - name: Publish debug-latest Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f bushui-debug.apk ]; then
+            echo "bushui-debug.apk not found on apk branch."
+            exit 1
+          fi
+          ls -lh bushui-debug.apk
+          SHA_INFO=""
+          if [ -f build-meta.txt ]; then
+            SHA_INFO="$(cat build-meta.txt)"
+          fi
+          TAG="debug-latest"
+          NOTES="可直接點擊下方 **bushui-debug.apk** 下載並安裝於 Android 手機。${SHA_INFO}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" bushui-debug.apk --clobber
+            gh release edit "$TAG" --title "補水了沒 Android APK" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" bushui-debug.apk \
+              --title "補水了沒 Android APK" \
+              --notes "$NOTES" \
+              --target main \
+              --latest
+          fi
